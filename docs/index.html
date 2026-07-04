@@ -152,6 +152,10 @@
     .beat { padding-block: clamp(4rem, 12vh, 9rem); border-top: 1px solid var(--border-default); }
     .beat__intro { max-width: 60ch; margin-bottom: clamp(2rem, 5vh, 3.5rem); }
     .beat__layout { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+    /* min-width:0 keeps the fr tracks authoritative: without it, ECharts' fixed-width
+       canvas wrapper injects an intrinsic min-width that re-sizes the columns the moment
+       a chart builds, making the card jump horizontally as you scroll into the beat. */
+    .beat__layout > * { min-width: 0; }
     @media (max-width: 860px) { .beat__layout { grid-template-columns: 1fr; } }
 
     .beat__sticky { position: sticky; top: 84px; align-self: start; }
