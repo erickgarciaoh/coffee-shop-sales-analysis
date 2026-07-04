@@ -2,7 +2,7 @@
 
 Analysis of 149,116 real transactions across 3 NYC coffee shops (Jan–Jun 2023), built as an end-to-end SQL-to-narrative pipeline: raw ingestion → data quality audit → star-schema model → analytical views → two front ends (an interactive data-story and a Power BI report).
 
-**[View the live data-story](#)** <!-- link de GitHub Pages tras activar Pages -->
+**[View the live data-story](https://erickgarciaoh.github.io/coffee-shop-sales-analysis/)**
 
 ![Data-story hero](assets/readme/data-story-hero.png)
 
