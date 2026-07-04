@@ -53,12 +53,24 @@
       extraCssText: "border-radius:6px;padding:8px 12px;box-shadow:0 4px 16px rgba(0,0,0,.24);"
     };
   }
-  function anim() { return REDUCE ? { animation: false } : { animation: true, animationDuration: 450, animationEasing: "cubicOut" }; }
+  // Entrance flag: when a chart first scrolls into view it "builds" (longer, staggered
+   // per-element); ordinary step swaps are quicker. Reduced motion disables both.
+  var _entrance = false;
+  function anim() {
+    if (REDUCE) return { animation: false };
+    if (_entrance) return {
+      animation: true, animationDuration: 850, animationEasing: "cubicOut",
+      animationDelay: function (i) { return Math.min(i * 14, 600); },
+      animationDurationUpdate: 500, animationEasingUpdate: "cubicOut"
+    };
+    return { animation: true, animationDuration: 500, animationEasing: "cubicOut" };
+  }
 
   /* ---------- chart registry ---------- */
   var charts = {};   // id -> echarts instance
   var builders = {}; // id -> function(step) -> option
   var stepIdx = {};  // id -> current step
+  var appeared = {}; // id -> has the chart built at least once
 
   function ensure(id) {
     if (!charts[id]) {
@@ -68,15 +80,23 @@
     }
     return charts[id];
   }
-  function renderBeat(id, step) {
+  function renderBeat(id, step, entrance) {
     if (!builders[id]) return;
     stepIdx[id] = step;
     var c = ensure(id);
     if (!c) return;
+    _entrance = !!entrance;
     c.setOption(builders[id](step), { notMerge: true, lazyUpdate: true });
+    _entrance = false;
+  }
+  // First activation of a beat builds with the entrance animation; later ones just swap.
+  function activate(id, step) {
+    var entrance = !appeared[id];
+    appeared[id] = true;
+    renderBeat(id, step, entrance);
   }
   function rerenderAll() {
-    Object.keys(builders).forEach(function (id) { renderBeat(id, stepIdx[id] || 0); });
+    Object.keys(builders).forEach(function (id) { renderBeat(id, stepIdx[id] || 0, false); });
   }
 
   /* ============================================================
@@ -151,9 +171,7 @@
           }
         ]
       }, anim());
-    };
-    renderBeat("q1", 0);
-  }
+    };  }
 
   /* ============================================================
      Q2 — Hour × weekday heatmap
@@ -215,9 +233,7 @@
           emphasis: { itemStyle: { borderColor: p.accent, borderWidth: 1.5 } }
         }]
       }, anim());
-    };
-    renderBeat("q2", 0);
-  }
+    };  }
 
   /* ============================================================
      Q3 — Store mix comparison → beans divergence
@@ -270,9 +286,7 @@
           return { name: s, type: "bar", data: cats.map(function (c) { return share(s, c); }), itemStyle: { color: tones[i], borderRadius: [0, 2, 2, 0] }, barMaxWidth: 14 };
         })
       }, anim());
-    };
-    renderBeat("q3", 0);
-  }
+    };  }
 
   /* ============================================================
      Q4 — Pareto → volume × price quadrant
@@ -360,9 +374,7 @@
           }
         ]
       }, anim());
-    };
-    renderBeat("q4", 0);
-  }
+    };  }
 
   /* ============================================================
      Q5 — Bakery attach: baseline vs morning coffee
@@ -401,9 +413,7 @@
           } : { data: [] }
         }]
       }, anim());
-    };
-    renderBeat("q5", 0);
-  }
+    };  }
 
   /* ============================================================
      Data load + wiring
@@ -437,22 +447,68 @@
   }
 
   function wireSteps() {
+    var beats = ["q1", "q2", "q3", "q4", "q5"];
+    var supportsIO = "IntersectionObserver" in window;
+
+    // Reduced motion or no IntersectionObserver: build every chart now (instant, no
+    // scroll choreography) so nothing is ever gated behind a transition that won't fire.
+    if (REDUCE || !supportsIO) {
+      beats.forEach(function (id) { activate(id, 0); });
+    }
+
+    // First-appearance build: each chart constructs itself (staggered) as it scrolls in.
+    if (supportsIO) {
+      var appearIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var id = e.target.id.replace("chart-", "");
+          if (!appeared[id]) activate(id, stepIdx[id] || 0);
+          appearIO.unobserve(e.target);
+        });
+      }, { threshold: 0.28 });
+      beats.forEach(function (id) {
+        var el = document.getElementById("chart-" + id);
+        if (el) appearIO.observe(el);
+      });
+    }
+
+    // Step advance: swap to the active step's state as each step reaches viewport center.
     var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
-    var io = new IntersectionObserver(function (entries) {
+    var stepIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          var el = e.target;
-          steps.forEach(function (s) { if (s.dataset.beat === el.dataset.beat) s.classList.remove("is-active"); });
-          el.classList.add("is-active");
-          renderBeat(el.dataset.beat, +el.dataset.step);
-        }
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        steps.forEach(function (s) { if (s.dataset.beat === el.dataset.beat) s.classList.remove("is-active"); });
+        el.classList.add("is-active");
+        activate(el.dataset.beat, +el.dataset.step);
       });
     }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
-    steps.forEach(function (s) { io.observe(s); });
-    // reduced-motion / no-IO: make final states of each beat available immediately
-    if (REDUCE) {
-      ["q1", "q2", "q3", "q4", "q5"].forEach(function (id) { renderBeat(id, 1); });
-    }
+    steps.forEach(function (s) { stepIO.observe(s); });
+  }
+
+  /* ---------- hero count-up ---------- */
+  function runCounters() {
+    var els = Array.prototype.slice.call(document.querySelectorAll(".count"));
+    els.forEach(function (el, i) {
+      var to = parseFloat(el.getAttribute("data-to")) || 0;
+      var prefix = el.getAttribute("data-prefix") || "";
+      var group = el.getAttribute("data-group") === "true";
+      function fmt(v) { v = Math.round(v); return prefix + (group ? v.toLocaleString("en-US") : String(v)); }
+      if (REDUCE) { el.textContent = fmt(to); return; }
+      var dur = 1500, delay = i * 120, startTs = null;
+      el.textContent = fmt(0);
+      function tick(ts) {
+        if (startTs === null) startTs = ts;
+        var t = ts - startTs - delay;
+        if (t < 0) { requestAnimationFrame(tick); return; }
+        var prog = Math.min(t / dur, 1);
+        var eased = 1 - Math.pow(1 - prog, 4); // ease-out-quart
+        el.textContent = fmt(to * eased);
+        if (prog < 1) requestAnimationFrame(tick);
+        else el.textContent = fmt(to);
+      }
+      requestAnimationFrame(tick);
+    });
   }
 
   /* ---------- theme toggle ---------- */
@@ -514,6 +570,7 @@
   function start() {
     initTheme();
     initScrollUI();
+    runCounters();
     if (typeof echarts === "undefined") { console.error("ECharts failed to load."); return; }
     load();
   }
