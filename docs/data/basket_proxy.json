@@ -1,0 +1,16 @@
+[
+  {
+    "segment": "baseline_other",
+    "total_tickets": 22980,
+    "tickets_with_bakery": 17229,
+    "attach_rate_pct": 74.9738903394256,
+    "lift_vs_baseline": 0.752916
+  },
+  {
+    "segment": "morning_coffee",
+    "total_tickets": 6280,
+    "tickets_with_bakery": 3545,
+    "attach_rate_pct": 56.44904458598726,
+    "lift_vs_baseline": 0.752916
+  }
+]
