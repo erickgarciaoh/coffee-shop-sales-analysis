@@ -15,7 +15,7 @@ Primer paso de cualquier sesión de trabajo: verificar que el MCP de SQL respond
 |---|---|---|---|
 | 0 | Setup: estructura, git, CLAUDE.md con plan | Repo versionado | Hecho |
 | 1 | Ingesta: BDD del proyecto + tabla raw (todo NVARCHAR) + SP importador del/los archivo(s) de data/raw/ (loop ejecutar→corregir) | `COUNT(*)` en raw == filas del archivo (sin truncamiento) | Hecho |
-| 2 | Exploración + calidad de datos: perfilar, VERIFICAR premisas contra la fuente real, fijar reglas de limpieza/ventana temporal, y PROPONER las preguntas de análisis que el dataset soporta | Doc de hallazgos; premisas confirmadas o corregidas; lista de preguntas de análisis (Fase 4) propuesta y aprobada por Erick | Pendiente |
+| 2 | Exploración + calidad de datos: perfilar, VERIFICAR premisas contra la fuente real, fijar reglas de limpieza/ventana temporal, y PROPONER las preguntas de análisis que el dataset soporta | Doc de hallazgos; premisas confirmadas o corregidas; lista de preguntas de análisis (Fase 4) propuesta y aprobada por Erick | Hecho |
 | 3 | Transformación: SPs que limpian/castean y materializan el modelo procesado (estrella ligera: fact + dims) | Tablas core pobladas; conteos cuadran con raw | Pendiente |
 | 4 | Análisis: una vista por pregunta de negocio en esquema `analysis`; export a JSON estático | Cada vista responde su pregunta; JSON generados | Pendiente |
 | 5 | Diseño de delivery: copiar tokens de marca a docs/assets/, `/impeccable init` (PRODUCT.md + DESIGN.md) y `/impeccable shape` del data-story: mapeo historia→visual, layout (anti-bloatware). Sin codear | PRODUCT.md y DESIGN.md escritos; brief de visualización aprobado | Pendiente |
@@ -26,7 +26,15 @@ Primer paso de cualquier sesión de trabajo: verificar que el MCP de SQL respond
 Regla de corte anti-abandono: las fases 1→6 forman una pieza de portfolio completa y publicable por sí sola. La 7 es aditiva; si baja la energía, parar en 6 con entregable terminado, no a medias.
 
 ### Preguntas de análisis (Fase 4)
-<!-- Se fijan en Fase 2 y se aprueban ANTES de construir (regla anti-abandono). Origen: (a) preguntas que trae Erick, (b) candidatas derivadas de la exploración cuando el dataset es desconocido (ej. bajado de internet), o (c) mezcla. Listar aquí las acordadas; marcar core vs adicionales. -->
+Aprobadas por Erick (2026-07-03). Cada una = una vista en esquema `analysis` = una historia del data-story. Calcular desde el fact, no hardcodear. Las 5 son core.
+
+| # | Pregunta | Técnica | Vista |
+|---|---|---|---|
+| Q1 | ¿Crece el negocio o solo está más ocupado? Descomponer el +104% ene→jun en drivers (txns × qty media × precio medio) por tienda y categoría, normalizado por días operativos | Descomposición multiplicativa de KPIs | `v_growth_decomposition` |
+| Q2 | ¿Cuándo se gana el día? Peso de la mañana (07–10h) vs. tarde; heatmap hora × día-de-semana | Agregación bidimensional | `v_hourly_heatmap` |
+| Q3 | ¿Son las 3 tiendas el mismo negocio? Comparar mix de producto, ticket medio y curva horaria entre locales de volumen casi idéntico | Comparación de distribuciones | `v_store_profile` |
+| Q4 | ¿Qué productos pagan el alquiler? Pareto 80/20 por revenue + matriz volumen×precio (tráfico vs. margen) | ABC / cuadrantes | `v_product_portfolio` |
+| Q5 | ¿Qué se vende junto? Attach rate Bakery↔café mañanero por co-ocurrencia tienda+timestamp (proxy de ticket, asunción declarada) | Reglas de asociación simplificadas (lift) | `v_basket_proxy` |
 
 ## Backlog (explícitamente diferido)
 <!-- Ideas diferidas. Nada se descarta sin registrarse aquí. -->
@@ -55,7 +63,7 @@ Invocar siempre como `/impeccable <subcomando> <target>`. El skill carga solo su
 - Fuente canónica (versionada): `data/raw/Coffee Shop Sales.xlsx`, hoja `Transactions`, 149.116 filas, 11 columnas, ventana 2023-01-01→2023-06-30. Detalle en `data/raw/EXPLORATION.md`.
 - BDD del proyecto: `coffee_shop_sales` en `XTREMUS\DB001`. Tabla raw: `raw.transactions_raw` (todo NVARCHAR); castear en el SP de transformación (Fase 3), no en la carga.
 - Ingesta (Fase 1): `OPENROWSET`+ACE OLEDB falló (Access Denied vía DCOM, no arreglable sin tocar config de máquina). Mecanismo elegido: `src/00_xlsx_to_csv.py` (pandas) convierte el xlsx a `outputs/staging/coffee_shop_sales.csv` (no versionado, `outputs/` está en .gitignore); `raw.usp_import_transactions_raw` (src/02_sp_import_raw_transactions.sql) hace `TRUNCATE` + `BULK INSERT` con `ROWTERMINATOR='0x0d0a'` (pandas.to_csv en Windows escribe CRLF). Sin comas embebidas en el dataset → CSV plano sin quoting es seguro. Re-ejecutar el .py antes del SP si el xlsx cambia.
-- Calidad (Fase 2): <!-- nulos, duplicados, rangos, PK natural, ventana temporal --> 
+- Calidad (Fase 2): dataset limpio de fábrica — 0 nulos, 0 duplicados, PK natural `transaction_id` (149.116 únicos, 340 huecos inocuos), ventana 2023-01-01→06-30 completa, todo parseable. Hallazgo clave: `unit_price` es variable por producto (98 pares product_id|price para 80 productos) → va al grano del fact, NO a `dim_product`. Detalle en `data/raw/QUALITY.md`.
 - Modelo objetivo (Fase 3): estrella ligera — `fact_<grano>` + `dim_*`.
 - Capa de consumo (Fase 4): esquema `analysis`, una vista por historia, exportada a docs/data/*.json.
 
