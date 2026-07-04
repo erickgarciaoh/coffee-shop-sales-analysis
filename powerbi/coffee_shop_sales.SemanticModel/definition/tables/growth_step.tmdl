@@ -1,0 +1,19 @@
+table growth_step
+	lineageTag: 1661e7cf-6b1b-4683-bd41-cb072051546f
+
+	column step_order
+		isHidden
+		lineageTag: da93e654-7153-4eeb-8c1b-0aee1ba57109
+		isNameInferred
+		sourceColumn: [step_order]
+
+	column step_label
+		lineageTag: 304e45f6-d8eb-45a3-b36d-f25eea215183
+		isNameInferred
+		sourceColumn: [step_label]
+		sortByColumn: step_order
+
+	partition growth_step = calculated
+		mode: import
+		source = DATATABLE("step_order", INTEGER, "step_label", STRING, {{1,"Starting (Jan)"},{2,"Traffic"},{3,"Basket size"},{4,"Price"}})
+

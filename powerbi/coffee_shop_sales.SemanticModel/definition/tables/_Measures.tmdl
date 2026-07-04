@@ -1,0 +1,187 @@
+table _Measures
+	lineageTag: 6bd51ff5-7c11-4703-af96-a1d19cbd4109
+
+	measure Revenue = SUM('core fact_sale_line'[line_revenue])
+		formatString: $#,##0
+		displayFolder: 01 Base
+		lineageTag: bb57bd3b-13b6-4ef6-bc6e-83a6f881e71f
+
+	measure Transactions = COUNTROWS('core fact_sale_line')
+		formatString: #,##0
+		displayFolder: 01 Base
+		lineageTag: e77a1cf3-dc50-4445-af09-10621ad7cfd6
+
+	measure 'Units Sold' = SUM('core fact_sale_line'[transaction_qty])
+		formatString: #,##0
+		displayFolder: 01 Base
+		lineageTag: 809a10b1-f5af-43f0-9f40-af2a8ad593b0
+
+	measure 'Avg Unit Price' = DIVIDE([Revenue],[Units Sold])
+		formatString: $#,##0.00
+		displayFolder: 01 Base
+		lineageTag: eee39e2d-6753-4c53-a1d6-4bcf07129352
+
+	measure 'Avg Ticket' = DIVIDE([Revenue],[Transactions])
+		formatString: $#,##0.00
+		displayFolder: 01 Base
+		lineageTag: 789aa0fa-906f-493c-8cba-0d4f263ae749
+
+	measure 'Avg Qty per Line' = DIVIDE([Units Sold],[Transactions])
+		formatString: 0.00
+		displayFolder: 01 Base
+		lineageTag: 4316729c-ad3e-483d-b114-452295bb2e66
+
+	measure 'Operating Days' = DISTINCTCOUNT('core fact_sale_line'[full_date])
+		formatString: #,##0
+		displayFolder: 01 Base
+		lineageTag: f62d03c1-0723-4da0-9e81-b20949b27904
+
+	measure 'Revenue per Day' = DIVIDE([Revenue],[Operating Days])
+		formatString: $#,##0
+		displayFolder: 01 Base
+		lineageTag: e83932d7-f481-412c-8d3a-a85cefd76a68
+
+	measure 'Revenue First Month' = VAR fm = CALCULATE(MIN('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Revenue], 'core dim_date'[month]=fm)
+		formatString: $#,##0
+		displayFolder: Q1 Growth
+		lineageTag: 934b491e-b7ee-41c0-b8b1-6b1e9a47c19e
+
+	measure 'Revenue Last Month' = VAR lm = CALCULATE(MAX('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Revenue], 'core dim_date'[month]=lm)
+		formatString: $#,##0
+		displayFolder: Q1 Growth
+		lineageTag: e2e9b3d4-a4b5-416c-9938-6a5c3c15c988
+
+	measure 'Transactions First Month' = VAR fm = CALCULATE(MIN('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Transactions], 'core dim_date'[month]=fm)
+		formatString: #,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: d5a11aa0-27a1-4e42-b627-afd8b37693ff
+
+	measure 'Transactions Last Month' = VAR lm = CALCULATE(MAX('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Transactions], 'core dim_date'[month]=lm)
+		formatString: #,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: 507c954c-2db4-4d2a-8717-d2d45d47f6bb
+
+	measure 'Units First Month' = VAR fm = CALCULATE(MIN('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Units Sold], 'core dim_date'[month]=fm)
+		formatString: #,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: 6b8543f6-bb79-4ac4-bc2f-9bea84994e0f
+
+	measure 'Units Last Month' = VAR lm = CALCULATE(MAX('core dim_date'[month]), ALLSELECTED('core dim_date')) RETURN CALCULATE([Units Sold], 'core dim_date'[month]=lm)
+		formatString: #,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: b10fd0f1-4f10-43c6-96e5-de08d7ebe75a
+
+	measure 'Revenue Growth %' = DIVIDE([Revenue Last Month]-[Revenue First Month],[Revenue First Month])
+		formatString: 0.0%
+		displayFolder: Q1 Growth
+		lineageTag: 46e95267-63aa-4d3d-bc77-89a149a0812f
+
+	measure 'Traffic Growth Factor' = DIVIDE([Transactions Last Month],[Transactions First Month])
+		formatString: 0.00
+		displayFolder: Q1 Growth
+		lineageTag: e287ba86-75de-4f27-b303-4162bd83522d
+
+	measure 'Basket Growth Factor' = DIVIDE( DIVIDE([Units Last Month],[Transactions Last Month]), DIVIDE([Units First Month],[Transactions First Month]) )
+		formatString: 0.00
+		displayFolder: Q1 Growth
+		lineageTag: f56b5358-ebb4-44b4-8b9f-f36981c7b9b8
+
+	measure 'Price Growth Factor' = DIVIDE( DIVIDE([Revenue Last Month],[Units Last Month]), DIVIDE([Revenue First Month],[Units First Month]) )
+		formatString: 0.00
+		displayFolder: Q1 Growth
+		lineageTag: 4c165b15-c58d-448a-9cb4-2ef13cce3cc9
+
+	measure 'Revenue Delta' = [Revenue Last Month]-[Revenue First Month]
+		formatString: $#,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: 0005f79d-ceb0-459a-875a-60d6cd381c4f
+
+	measure 'Total Growth Factor' = DIVIDE([Revenue Last Month],[Revenue First Month])
+		formatString: 0.00
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: 48e750ea-9256-477f-886c-f18b2a388dbd
+
+	measure 'Contribution Traffic' = VAR t = [Total Growth Factor] RETURN IF( t > 0 && t <> 1 && [Traffic Growth Factor] > 0, [Revenue Delta] * DIVIDE( LN([Traffic Growth Factor]), LN(t) ) )
+		formatString: $#,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: c7bdf0ec-12cc-4eee-91f5-6d9c8fce60ca
+
+	measure 'Contribution Basket' = VAR t = [Total Growth Factor] RETURN IF( t > 0 && t <> 1 && [Basket Growth Factor] > 0, [Revenue Delta] * DIVIDE( LN([Basket Growth Factor]), LN(t) ) )
+		formatString: $#,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: d1b791f6-b27e-47ba-942d-47df921da9be
+
+	measure 'Contribution Price' = VAR t = [Total Growth Factor] RETURN IF( t > 0 && t <> 1 && [Price Growth Factor] > 0, [Revenue Delta] * DIVIDE( LN([Price Growth Factor]), LN(t) ) )
+		formatString: $#,##0
+		isHidden
+		displayFolder: Q1 Growth
+		lineageTag: 2f918af1-c0db-418b-87b9-71b37b5286bb
+
+	measure 'Growth Bridge' = SWITCH( SELECTEDVALUE(growth_step[step_label]), "Starting (Jan)", [Revenue First Month], "Traffic", [Contribution Traffic], "Basket size", [Contribution Basket], "Price", [Contribution Price] )
+		formatString: $#,##0
+		displayFolder: Q1 Growth
+		lineageTag: fceb0db3-7e5a-4233-9836-e9de88c4c349
+
+	measure 'Morning Revenue' = CALCULATE([Revenue], 'core dim_time'[hour] >= 7, 'core dim_time'[hour] <= 10)
+		formatString: $#,##0
+		displayFolder: Q2 Rhythm
+		lineageTag: 79590809-a82f-43ed-b50f-02567397bf4c
+
+	measure 'Morning Revenue %' = DIVIDE([Morning Revenue],[Revenue])
+		formatString: 0.0%
+		displayFolder: Q2 Rhythm
+		lineageTag: a032801b-a146-48b8-a968-fdde7d0e2265
+
+	measure 'Revenue % of Store' = DIVIDE([Revenue], CALCULATE([Revenue], REMOVEFILTERS('core dim_product')))
+		formatString: 0.0%
+		displayFolder: Q3 Stores
+		lineageTag: b90c881d-d77e-4cc3-8e92-28706da00573
+
+	measure 'Cumulative Revenue %' = VAR cur = [Revenue] VAR tbl = ADDCOLUMNS( ALLSELECTED('core dim_product'[product_detail]), "@r", [Revenue] ) VAR total = SUMX(tbl,[@r]) VAR cum = SUMX( FILTER(tbl, [@r] >= cur), [@r] ) RETURN DIVIDE(cum, total)
+		formatString: 0.0%
+		displayFolder: Q4 Products
+		lineageTag: a9deb6a7-0529-4bde-bd87-4dbdf7e30ecf
+
+	measure 'Product Rank' = RANKX( ALLSELECTED('core dim_product'[product_detail]), [Revenue], , DESC )
+		formatString: #,##0
+		displayFolder: Q4 Products
+		lineageTag: 4dbbbfa3-aa29-4091-8278-1159282ab4ea
+
+	measure 'Products to 80%' = VAR tbl = ADDCOLUMNS( ALLSELECTED('core dim_product'[product_detail]), "@r", [Revenue] ) VAR total = SUMX(tbl,[@r]) VAR ranked = ADDCOLUMNS( tbl, "@before", VAR rr = [@r] RETURN SUMX( FILTER(tbl, [@r] > rr), [@r] ) ) RETURN COUNTROWS( FILTER(ranked, DIVIDE([@before], total) < 0.80) )
+		formatString: #,##0
+		displayFolder: Q4 Products
+		lineageTag: 6da0f9e6-0bdf-43ec-82ea-d74b006cf44a
+
+	measure 'Tickets (proxy)' = COUNTROWS(ticket_proxy)
+		formatString: #,##0
+		displayFolder: Q5 Basket
+		lineageTag: 3982c30d-d0e2-4647-bbe4-12de5a90c167
+
+	measure 'Bakery Attach Rate' = DIVIDE( SUMX(ticket_proxy, ticket_proxy[has_bakery]), COUNTROWS(ticket_proxy) )
+		formatString: 0.0%
+		displayFolder: Q5 Basket
+		lineageTag: 04c80b40-4d57-477a-b2ee-f77bffc62050
+
+	measure 'Attach Lift vs Baseline' = VAR mc = CALCULATE([Bakery Attach Rate], ticket_proxy[segment]="Morning-coffee ticket") VAR base = CALCULATE([Bakery Attach Rate], ticket_proxy[segment]="Other ticket") RETURN DIVIDE(mc, base)
+		formatString: 0.00
+		displayFolder: Q5 Basket
+		lineageTag: d1b94fd6-3480-40c0-b536-fd7698a9320e
+
+	column Value
+		isHidden
+		lineageTag: 2040baf4-abc2-473d-9fe2-82723cd81f8d
+		isNameInferred
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = {BLANK()}
+

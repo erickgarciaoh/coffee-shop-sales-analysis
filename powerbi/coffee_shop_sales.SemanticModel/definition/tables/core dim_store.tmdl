@@ -1,0 +1,32 @@
+table 'core dim_store'
+	lineageTag: 578da7a1-3d7d-4972-85b1-38b6a4b83aeb
+
+	column store_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2da91229-f840-4509-b1d7-98d8c5081769
+		summarizeBy: none
+		sourceColumn: store_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_location
+		dataType: string
+		lineageTag: e2bd50b2-d41a-4c8a-84c4-80dc8818fc28
+		summarizeBy: none
+		sourceColumn: store_location
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'core dim_store' = m
+		mode: import
+		source =
+				let
+				  Source = Sql.Database("XTREMUS\DB001", "coffee_shop_sales"),
+				  #"Navigation 1" = Source{[Schema = "core", Item = "dim_store"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

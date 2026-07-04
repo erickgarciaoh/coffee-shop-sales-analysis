@@ -1,0 +1,24 @@
+relationship 46e5247d-0c30-4f19-9fd4-da02a6e8a799
+	fromColumn: 'core fact_sale_line'.full_date
+	toColumn: 'core dim_date'.full_date
+
+	annotation PBI_IsFromSource = FS
+
+relationship 26f051e7-80c6-4331-a0e4-5eec26f7852c
+	fromColumn: 'core fact_sale_line'.product_id
+	toColumn: 'core dim_product'.product_id
+
+	annotation PBI_IsFromSource = FS
+
+relationship 5ea58fa4-d369-412d-8b07-4d085d2d7d8b
+	fromColumn: 'core fact_sale_line'.store_id
+	toColumn: 'core dim_store'.store_id
+
+	annotation PBI_IsFromSource = FS
+
+relationship a7587cfe-b838-46dd-9bf6-cc9627490ee6
+	fromColumn: 'core fact_sale_line'.time_of_day
+	toColumn: 'core dim_time'.time_of_day
+
+	annotation PBI_IsFromSource = FS
+

@@ -1,0 +1,102 @@
+table 'core dim_date'
+	lineageTag: d6992192-5545-43d5-aa5a-28a2b38c2053
+	dataCategory: Time
+
+	column full_date
+		dataType: dateTime
+		isUnique
+		formatString: yyyy-mm-dd
+		lineageTag: 5446dbc4-163e-4c43-a8cd-bf7ad86b3b9d
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 63452623-9609-4ac1-ab04-80ad776759a1
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4ef8670b-8abd-4dd9-b0a4-8ce90aaeb75b
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: 3cd32836-d13e-4ce2-98af-a4fb22d3efac
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column day
+		dataType: int64
+		formatString: 0
+		lineageTag: 971b5e06-5171-4ad7-9b66-cb53ea7c1823
+		summarizeBy: none
+		sourceColumn: day
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_year
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 95104518-1b37-482c-9f75-4ae6c12d4f73
+		summarizeBy: none
+		sourceColumn: day_of_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column weekday_iso
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8c1a91f4-d3c4-46c1-a446-59f0df51ccde
+		summarizeBy: none
+		sourceColumn: weekday_iso
+
+		annotation SummarizationSetBy = Automatic
+
+	column weekday_name
+		dataType: string
+		lineageTag: fd977637-6109-48cd-93bd-54ab486ee7cd
+		summarizeBy: none
+		sourceColumn: weekday_name
+		sortByColumn: weekday_iso
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a90315d4-353d-4cce-883b-6e6150995141
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'core dim_date' = m
+		mode: import
+		source =
+				let
+				  Source = Sql.Database("XTREMUS\DB001", "coffee_shop_sales"),
+				  #"Navigation 1" = Source{[Schema = "core", Item = "dim_date"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

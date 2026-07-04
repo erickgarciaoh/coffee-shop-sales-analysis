@@ -1,0 +1,102 @@
+table 'core fact_sale_line'
+	lineageTag: 5bf17ed3-bd71-4995-a68b-ec3aebbc2c95
+
+	column transaction_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e617cf65-bfea-4b96-a02e-5fdd23ab6cb2
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_date
+		dataType: dateTime
+		isHidden
+		formatString: Long Date
+		lineageTag: 1d41e403-a558-49bd-a12e-ad7d3463d47f
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column time_of_day
+		dataType: dateTime
+		isHidden
+		formatString: Long Time
+		lineageTag: d8128737-0990-4df1-8d6c-a3d590a44ff1
+		summarizeBy: none
+		sourceColumn: time_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column store_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e4e599ee-96d5-4509-9736-1397465aadb1
+		summarizeBy: none
+		sourceColumn: store_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 99386853-04ed-4032-81e9-18f8919c3fa8
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column transaction_qty
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a367cc30-a33a-47ff-ab8e-8cf62d1aadd0
+		summarizeBy: sum
+		sourceColumn: transaction_qty
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: double
+		isHidden
+		formatString: $#,##0.00
+		lineageTag: 9d3e2e10-66aa-41e6-a9aa-c1eccec77f81
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column line_revenue
+		dataType: double
+		isHidden
+		formatString: $#,##0.00
+		lineageTag: 955dc145-8b7f-4549-93df-db7b010ea37e
+		summarizeBy: sum
+		sourceColumn: line_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'core fact_sale_line' = m
+		mode: import
+		source =
+				let
+				  Source = Sql.Database("XTREMUS\DB001", "coffee_shop_sales"),
+				  #"Navigation 1" = Source{[Schema = "core", Item = "fact_sale_line"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

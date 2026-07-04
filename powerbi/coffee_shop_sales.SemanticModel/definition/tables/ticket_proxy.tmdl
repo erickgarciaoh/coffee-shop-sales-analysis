@@ -1,0 +1,51 @@
+table ticket_proxy
+	lineageTag: adc53b69-cd1e-40a2-ad04-65d35b6b91d4
+
+	column store_id
+		isHidden
+		lineageTag: 405ef7cc-b7d9-410e-b595-c7d01ecbcf7f
+		isNameInferred
+		sourceColumn: core fact_sale_line[store_id]
+
+	column full_date
+		isHidden
+		lineageTag: 30929197-fbd7-48ce-aaaa-bbb93dc11204
+		isNameInferred
+		sourceColumn: core fact_sale_line[full_date]
+
+	column time_of_day
+		isHidden
+		lineageTag: 963aa195-eecf-41ad-b128-4f3390805ece
+		isNameInferred
+		sourceColumn: core fact_sale_line[time_of_day]
+
+	column line_count
+		isHidden
+		lineageTag: a720ef0b-af62-409c-ae19-08403aa60bce
+		isNameInferred
+		sourceColumn: [line_count]
+
+	column has_bakery
+		isHidden
+		lineageTag: 9703b5e9-1d5e-425b-a5a5-f80ecdeab043
+		isNameInferred
+		sourceColumn: [has_bakery]
+
+	column segment
+		lineageTag: b5c14d28-04df-4744-95c3-adf12a3e2346
+		isNameInferred
+		sourceColumn: [segment]
+
+	partition ticket_proxy = calculated
+		mode: import
+		source =
+				FILTER(
+				  ADDCOLUMNS(
+				    SUMMARIZE('core fact_sale_line', 'core fact_sale_line'[store_id], 'core fact_sale_line'[full_date], 'core fact_sale_line'[time_of_day]),
+				    "line_count", CALCULATE(COUNTROWS('core fact_sale_line')),
+				    "has_bakery", IF(CALCULATE(COUNTROWS('core fact_sale_line'), 'core dim_product'[product_category]="Bakery")>0,1,0),
+				    "segment", IF(CALCULATE(COUNTROWS('core fact_sale_line'), 'core dim_product'[product_category]="Coffee", 'core dim_time'[hour]>=7, 'core dim_time'[hour]<=9)>0, "Morning-coffee ticket", "Other ticket")
+				  ),
+				  [line_count]>1
+				)
+

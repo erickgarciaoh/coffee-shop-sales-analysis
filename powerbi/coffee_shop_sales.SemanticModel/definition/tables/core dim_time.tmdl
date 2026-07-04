@@ -1,0 +1,55 @@
+table 'core dim_time'
+	lineageTag: 12527ca4-69ef-43f8-9399-855c1d585459
+
+	column time_of_day
+		dataType: dateTime
+		isHidden
+		formatString: Long Time
+		lineageTag: 81d112fd-70f1-4b83-a6e5-ced2b792bcd4
+		summarizeBy: none
+		sourceColumn: time_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column hour
+		dataType: int64
+		formatString: 0
+		lineageTag: d21d5b0f-d141-4d81-8980-45bbea88b93e
+		summarizeBy: none
+		sourceColumn: hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column minute
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 71ee7efc-70ac-4d6d-b243-9e1f839e029c
+		summarizeBy: none
+		sourceColumn: minute
+
+		annotation SummarizationSetBy = Automatic
+
+	column second
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c86e1e9c-6f59-4757-b604-77075b6374c9
+		summarizeBy: none
+		sourceColumn: second
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'core dim_time' = m
+		mode: import
+		source =
+				let
+				  Source = Sql.Database("XTREMUS\DB001", "coffee_shop_sales"),
+				  #"Navigation 1" = Source{[Schema = "core", Item = "dim_time"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+

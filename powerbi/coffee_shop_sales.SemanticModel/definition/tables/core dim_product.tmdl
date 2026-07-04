@@ -1,0 +1,59 @@
+table 'core dim_product'
+	lineageTag: cfd6f68f-d4fa-40af-8bb9-6a3c7d9af9c6
+
+	column product_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1f82fd13-6a3d-49f4-bc49-bfd45706bc4a
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_category
+		dataType: string
+		lineageTag: f2b2702d-9024-494e-8d4c-aaee8f03c566
+		summarizeBy: none
+		sourceColumn: product_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_type
+		dataType: string
+		lineageTag: 8ca2d93a-4401-4ee1-aa02-148e5596646a
+		summarizeBy: none
+		sourceColumn: product_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_detail
+		dataType: string
+		lineageTag: 948376bf-f027-4d8e-8df3-981fbede2636
+		summarizeBy: none
+		sourceColumn: product_detail
+
+		annotation SummarizationSetBy = Automatic
+
+	column modal_unit_price
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: ead89b5c-494e-4e67-8436-5c3f6ebc4929
+		summarizeBy: none
+		sourceColumn: modal_unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'core dim_product' = m
+		mode: import
+		source =
+				let
+				  Source = Sql.Database("XTREMUS\DB001", "coffee_shop_sales"),
+				  #"Navigation 1" = Source{[Schema = "core", Item = "dim_product"]}[Data]
+				in
+				  #"Navigation 1"
+
+	annotation PBI_ResultType = Table
+
