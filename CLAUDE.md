@@ -14,7 +14,7 @@ Primer paso de cualquier sesión de trabajo: verificar que el MCP de SQL respond
 | Fase | Descripción | Criterio de éxito | Estado |
 |---|---|---|---|
 | 0 | Setup: estructura, git, CLAUDE.md con plan | Repo versionado | Hecho |
-| 1 | Ingesta: BDD del proyecto + tabla raw (todo NVARCHAR) + SP importador del/los archivo(s) de data/raw/ (loop ejecutar→corregir) | `COUNT(*)` en raw == filas del archivo (sin truncamiento) | Pendiente |
+| 1 | Ingesta: BDD del proyecto + tabla raw (todo NVARCHAR) + SP importador del/los archivo(s) de data/raw/ (loop ejecutar→corregir) | `COUNT(*)` en raw == filas del archivo (sin truncamiento) | Hecho |
 | 2 | Exploración + calidad de datos: perfilar, VERIFICAR premisas contra la fuente real, fijar reglas de limpieza/ventana temporal, y PROPONER las preguntas de análisis que el dataset soporta | Doc de hallazgos; premisas confirmadas o corregidas; lista de preguntas de análisis (Fase 4) propuesta y aprobada por Erick | Pendiente |
 | 3 | Transformación: SPs que limpian/castean y materializan el modelo procesado (estrella ligera: fact + dims) | Tablas core pobladas; conteos cuadran con raw | Pendiente |
 | 4 | Análisis: una vista por pregunta de negocio en esquema `analysis`; export a JSON estático | Cada vista responde su pregunta; JSON generados | Pendiente |
@@ -52,9 +52,9 @@ Invocar siempre como `/impeccable <subcomando> <target>`. El skill carga solo su
 - Mapeo de fases: Fase 5 → `init` + `shape <data-story>` (brief, sin codear; el gate de aprobación queda entre fases). Fase 6 → construir según el brief; después `audit docs/` (a11y/perf/responsive) y `polish docs/` (pase final). No usar `craft` (haría shape+build de golpe y saltaría el gate).
 
 ## Datos
-<!-- Rellenar tras Fase 1/2. -->
-- Fuente(s) canónica(s) (versionadas): `data/raw/<archivo>`. <!-- delimitador, encoding, columnas, formatos (decimal, fecha) --> 
-- Importar TODO como NVARCHAR a raw primero; castear en el SP de transformación (Fase 3), no en la carga.
+- Fuente canónica (versionada): `data/raw/Coffee Shop Sales.xlsx`, hoja `Transactions`, 149.116 filas, 11 columnas, ventana 2023-01-01→2023-06-30. Detalle en `data/raw/EXPLORATION.md`.
+- BDD del proyecto: `coffee_shop_sales` en `XTREMUS\DB001`. Tabla raw: `raw.transactions_raw` (todo NVARCHAR); castear en el SP de transformación (Fase 3), no en la carga.
+- Ingesta (Fase 1): `OPENROWSET`+ACE OLEDB falló (Access Denied vía DCOM, no arreglable sin tocar config de máquina). Mecanismo elegido: `src/00_xlsx_to_csv.py` (pandas) convierte el xlsx a `outputs/staging/coffee_shop_sales.csv` (no versionado, `outputs/` está en .gitignore); `raw.usp_import_transactions_raw` (src/02_sp_import_raw_transactions.sql) hace `TRUNCATE` + `BULK INSERT` con `ROWTERMINATOR='0x0d0a'` (pandas.to_csv en Windows escribe CRLF). Sin comas embebidas en el dataset → CSV plano sin quoting es seguro. Re-ejecutar el .py antes del SP si el xlsx cambia.
 - Calidad (Fase 2): <!-- nulos, duplicados, rangos, PK natural, ventana temporal --> 
 - Modelo objetivo (Fase 3): estrella ligera — `fact_<grano>` + `dim_*`.
 - Capa de consumo (Fase 4): esquema `analysis`, una vista por historia, exportada a docs/data/*.json.
